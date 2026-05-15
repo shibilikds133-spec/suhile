@@ -9,9 +9,8 @@ export default function Receipt({ record }) {
 
   return (
     <div 
-      id="receipt-element"
       className="receipt-landscape bg-white shadow-2xl relative border border-gray-200"
-      style={{ width: '297mm', minHeight: '105mm', transformOrigin: 'top left' }}
+      style={{ width: '842px', minHeight: '105mm', transformOrigin: 'top left' }}
     >
       {/* Left Sidebar (Teal Section) */}
       <div className="absolute left-0 top-0 bottom-0 w-10 md:w-12 bg-teal-600 flex flex-col items-center justify-start text-white overflow-hidden">
@@ -41,28 +40,28 @@ export default function Receipt({ record }) {
       {/* Main Content Area */}
       <div className="ml-10 md:ml-12 p-4 md:p-6 pb-2 h-full flex flex-col">
         {/* Header */}
-        <div className="flex justify-between items-start mb-2">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 md:w-16 md:h-16 bg-white rounded-full flex items-center justify-center border-2 border-teal-600 overflow-hidden p-0.5">
+        <div className="flex justify-between items-start mb-2 gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-12 h-12 shrink-0 bg-white rounded-full flex items-center justify-center border-2 border-teal-600 overflow-hidden p-0.5">
                <img src="./image/logo.png" alt="Logo" className="w-full h-full object-contain" />
             </div>
-            <div>
-              <h2 className="text-xl md:text-2xl font-black text-teal-800 tracking-tighter leading-none mb-0.5 uppercase">
+            <div className="min-w-0">
+              <h2 className="text-lg font-black text-teal-800 tracking-tighter leading-none mb-0.5 uppercase whitespace-nowrap">
                 MAKHDOOMIYYA ACADEMY, ATTINGAL
               </h2>
-              <p className="text-[8px] md:text-[10px] font-bold text-gray-600 uppercase tracking-wider">
+              <p className="text-[9px] font-bold text-gray-600 uppercase tracking-wider whitespace-nowrap">
                 UNDER QUADISIYYA ISLAMIC COMPLEX, THAZHUTHALA, KOLLAM
               </p>
             </div>
           </div>
           <div className="text-right space-y-1 shrink-0">
-            <div className="flex items-center gap-2 justify-end">
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">NO:</span>
-              <span className="text-xl font-black text-slate-800 font-mono">{record.manualReceiptNo || record.digitalReceiptNo}</span>
+            <div className="flex items-center justify-end">
+              <span className="w-12 text-right text-[10px] font-bold text-gray-400 uppercase tracking-widest mr-2">NO:</span>
+              <span className="text-xl font-black text-slate-800 font-mono w-[140px] text-left">{record.manualReceiptNo || record.digitalReceiptNo}</span>
             </div>
-            <div className="flex items-center gap-2 justify-end mt-1">
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">DATE:</span>
-              <span className="text-md font-bold text-gray-800 border-b border-gray-300 min-w-[90px] text-center pb-0.5">
+            <div className="flex items-center justify-end mt-1">
+              <span className="w-12 text-right text-[10px] font-bold text-gray-400 uppercase tracking-widest mr-2">DATE:</span>
+              <span className="text-md font-bold text-gray-800 border-b border-gray-300 w-[140px] text-center pb-0.5">
                 {formatDate(record.date)}
               </span>
             </div>
@@ -71,40 +70,37 @@ export default function Receipt({ record }) {
 
         {/* Body Fields */}
         <div className="flex-grow space-y-2 mt-1">
-          <div className="flex items-end gap-4">
-            <span className="text-sm font-bold text-gray-700 uppercase whitespace-nowrap">Received with thanks from:</span>
+          {/* Row 1 */}
+          <div className="flex items-end">
+            <span className="w-[220px] shrink-0 text-sm font-bold text-gray-700 uppercase whitespace-nowrap pb-1">Received with thanks from:</span>
             <div className="flex-grow border-b-2 border-dotted border-gray-400 pb-1 px-4 italic font-serif text-xl text-gray-800 min-h-[32px]">
               {record.payerName}
             </div>
           </div>
 
-          <div className="flex items-end gap-4">
-            <div className="flex items-end gap-2 flex-1">
-              <span className="text-sm font-bold text-gray-700 uppercase whitespace-nowrap">Address:</span>
-              <div className="flex-grow border-b-2 border-dotted border-gray-400 pb-1 px-4 italic font-serif text-lg text-gray-800 min-h-[32px]">
-                {record.address}
-              </div>
+          {/* Row 2 */}
+          <div className="flex items-end">
+            <span className="w-[220px] shrink-0 text-sm font-bold text-gray-700 uppercase whitespace-nowrap pb-1">Address:</span>
+            <div className="flex-grow border-b-2 border-dotted border-gray-400 pb-1 px-4 italic font-serif text-lg text-gray-800 min-h-[32px] w-1/2">
+              {record.address}
             </div>
-            <div className="flex items-end gap-2 flex-1">
-              <span className="text-sm font-bold text-gray-700 uppercase whitespace-nowrap">Contact No:</span>
-              <div className="flex-grow border-b-2 border-dotted border-gray-400 pb-1 px-4 font-sans font-medium text-lg text-gray-800 min-h-[32px] tracking-wide">
-                {record.contactNo}
-              </div>
+            <span className="shrink-0 text-sm font-bold text-gray-700 uppercase whitespace-nowrap pb-1 ml-4 mr-2">Contact No:</span>
+            <div className="flex-grow border-b-2 border-dotted border-gray-400 pb-1 px-4 font-sans font-medium text-lg text-gray-800 min-h-[32px] w-1/3 tracking-wide">
+              {record.contactNo}
             </div>
           </div>
 
-          <div className="flex items-end gap-4">
-            <div className="flex items-end gap-2 flex-1">
-              <span className="text-sm font-bold text-gray-700 uppercase whitespace-nowrap">Amount in Words:</span>
-              <div className="flex-grow border-b-2 border-dotted border-gray-400 pb-1 px-4 italic font-serif text-lg text-gray-800 min-h-[32px]">
-                {record.amountInWords}
-              </div>
+          {/* Row 3 */}
+          <div className="flex items-end">
+            <span className="w-[220px] shrink-0 text-sm font-bold text-gray-700 uppercase whitespace-nowrap pb-1">Amount in Words:</span>
+            <div className="flex-grow border-b-2 border-dotted border-gray-400 pb-1 px-4 italic font-serif text-lg text-gray-800 min-h-[32px]">
+              {record.amountInWords}
             </div>
           </div>
         </div>
 
         {/* Footer */}
-        <div className="mt-4 flex justify-between items-end">
+        <div className="mt-12 mb-2 flex justify-between items-end">
           <div className="relative">
             <div className="flex flex-col border-2 border-teal-700 rounded-md overflow-hidden bg-white" style={{ minWidth: '220px' }}>
               <div className="bg-teal-700 text-teal-50 text-[10px] font-bold uppercase tracking-[0.2em] px-4 py-1.5 text-center flex items-center justify-center gap-2">

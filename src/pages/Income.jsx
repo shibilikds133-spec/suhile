@@ -7,7 +7,7 @@ import { validators } from '../utils/validators';
 import { newId } from '../utils/uuid';
 import { todayISO, formatINR, formatDate } from '../utils/formatters';
 import { amountToWords } from '../utils/amountToWords';
-import { exportTablePDF } from '../utils/exportPDF';
+import { exportTablePDF, exportReceiptAsPDF } from '../utils/exportPDF';
 import { exportToExcel } from '../utils/exportExcel';
 import toast from 'react-hot-toast';
 
@@ -89,24 +89,15 @@ export default function Income() {
   };
 
   const handleDownloadReceiptPDF = async (record) => {
+    toast.loading('Generating PDF...', { id: 'pdf' });
     setTimeout(async () => {
-      const el = document.getElementById('receipt-element');
-      if (el) {
-        toast.loading('Generating PDF...', { id: 'pdf' });
-        try {
-          const canvas = await html2canvas(el, { scale: 2 });
-          const imgData = canvas.toDataURL('image/png');
-          const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a5' });
-          const pdfWidth = pdf.internal.pageSize.getWidth();
-          const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
-          pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
-          pdf.save(`receipt-${record.digitalReceiptNo}.pdf`);
-          toast.success('Downloaded!', { id: 'pdf' });
-        } catch (e) {
-          toast.error('Failed to generate PDF', { id: 'pdf' });
-        }
+      try {
+        await exportReceiptAsPDF('receipt-element', `receipt-${record.manualReceiptNo || record.digitalReceiptNo}`);
+        toast.success('Downloaded!', { id: 'pdf' });
+      } catch (e) {
+        toast.error('Failed to generate PDF', { id: 'pdf' });
       }
-    }, 100);
+    }, 150);
   };
 
   const handleShareJPG = (record) => {
@@ -115,8 +106,15 @@ export default function Income() {
 
     toast.loading('Preparing image...', { id: 'share' });
 
-    // Wait 300ms so React fully renders the latest DOM before capture
+    // ✅ Force desktop width before capture so mobile doesn't cause text overlap
     setTimeout(async () => {
+      const originalWidth     = el.style.width;
+      const originalTransform = el.style.transform;
+      const originalPosition  = el.style.position;
+      el.style.width     = '900px';
+      el.style.transform = 'none';
+      el.style.position  = 'relative';
+
       try {
         const canvas = await html2canvas(el, {
           scale: 3,
@@ -125,16 +123,21 @@ export default function Income() {
           backgroundColor: '#ffffff',
           logging: false,
           imageTimeout: 0,
+          windowWidth: 900,
+          scrollX: 0,
+          scrollY: -window.scrollY,
         });
 
-        // Convert to JPG blob
+        el.style.width     = originalWidth;
+        el.style.transform = originalTransform;
+        el.style.position  = originalPosition;
+
         const jpgDataUrl = canvas.toDataURL('image/jpeg', 0.95);
         const res = await fetch(jpgDataUrl);
         const blob = await res.blob();
         const fileName = `receipt-${record.manualReceiptNo || record.digitalReceiptNo}.jpg`;
         const file = new File([blob], fileName, { type: 'image/jpeg' });
 
-        // Try native share (mobile / supported browsers)
         if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
           toast.dismiss('share');
           await navigator.share({
@@ -143,7 +146,6 @@ export default function Income() {
             files: [file]
           });
         } else {
-          // Fallback: direct download on desktop
           const link = document.createElement('a');
           link.href = jpgDataUrl;
           link.download = fileName;
@@ -151,6 +153,9 @@ export default function Income() {
           toast.success('Receipt saved as JPG!', { id: 'share' });
         }
       } catch (e) {
+        el.style.width     = originalWidth;
+        el.style.transform = originalTransform;
+        el.style.position  = originalPosition;
         console.error(e);
         toast.error('Failed to export receipt as image.', { id: 'share' });
       }
@@ -291,25 +296,39 @@ export default function Income() {
 
       {/* Receipt Preview Modal */}
       {previewRecord && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-40 flex items-center justify-center p-2 md:p-4">
           <div className="absolute inset-0 bg-black/60 transition-opacity" onClick={() => setPreviewRecord(null)} />
           <div className="bg-gray-200 rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-hidden z-10 flex flex-col">
-            <div className="p-4 bg-white border-b flex justify-between items-center shrink-0 no-print">
-              <h3 className="font-semibold">Receipt Preview</h3>
-              <div className="flex gap-2">
-                <Button variant="ghost" onClick={() => setPreviewRecord(null)}>Close</Button>
-                {previewRecord.contactNo && (
-                  <Button variant="primary" onClick={() => handleWhatsAppShare(previewRecord)}>WhatsApp</Button>
-                )}
-                <Button variant="secondary" onClick={() => handleShareJPG(previewRecord)}>📷 Share as JPG</Button>
-                <Button variant="secondary" onClick={() => window.print()}>Print</Button>
 
-                <Button variant="primary" onClick={() => handleDownloadReceiptPDF(previewRecord)}>Download PDF</Button>
+            {/* Header buttons */}
+            <div className="p-3 md:p-4 bg-white border-b flex flex-wrap justify-between items-center shrink-0 no-print gap-2">
+              <h3 className="font-semibold text-sm md:text-base">Receipt Preview</h3>
+              <div className="flex flex-wrap gap-1 md:gap-2">
+                <Button variant="ghost" onClick={() => setPreviewRecord(null)} className="text-xs px-2 py-1">Close</Button>
+                {previewRecord.contactNo && (
+                  <Button variant="primary" onClick={() => handleWhatsAppShare(previewRecord)} className="text-xs px-2 py-1">WhatsApp</Button>
+                )}
+                <Button variant="secondary" onClick={() => handleShareJPG(previewRecord)} className="text-xs px-2 py-1">📷 Share as JPG</Button>
+                <Button variant="secondary" onClick={() => window.print()} className="text-xs px-2 py-1">Print</Button>
+                <Button variant="primary" onClick={() => handleDownloadReceiptPDF(previewRecord)} className="text-xs px-2 py-1">Download PDF</Button>
               </div>
             </div>
-            <div className="flex-1 overflow-auto p-8 flex justify-center bg-gray-200 print-content" id="receipt-preview-content">
-              <Receipt record={previewRecord} />
+
+            {/* Receipt content — scrollable + auto-scaled on mobile */}
+            <div className="flex-1 overflow-auto bg-gray-200 print-content p-4 md:p-8 flex justify-center items-start">
+              <div
+                id="receipt-element"
+                style={{
+                  transformOrigin: 'top center',
+                  // On small screens, scale down so the full receipt is visible
+                  transform: window.innerWidth < 768 ? `scale(${Math.min(1, (window.innerWidth - 32) / 842)})` : 'none',
+                  marginBottom: window.innerWidth < 768 ? `-${842 * (1 - Math.min(1, (window.innerWidth - 32) / 842)) * 0.55}px` : '0',
+                }}
+              >
+                <Receipt record={previewRecord} />
+              </div>
             </div>
+
           </div>
         </div>
       )}
